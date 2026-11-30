@@ -1,4 +1,4 @@
-# status
+# uptime-monitor
 
 Uptime monitor and public status page for my production apps, on one Cloudflare Worker. Live at https://status.orlando.codes.
 

@@ -139,13 +139,13 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 <body>
 <nav><div class="wrap mono"><a class="brand" href="https://orlando.codes">~/orlando</a><a class="back" href="https://orlando.codes">orlando.codes &rarr;</a></div></nav>
 <main class="wrap">
-  <p class="eyebrow mono">status</p>
+  <p class="eyebrow mono">uptime</p>
   <h1>Production status</h1>
   <p class="overall ${down === 0 ? "" : "bad"}"><i></i>${summary}</p>
   <p class="updated mono">${last === undefined ? "Waiting for the first check" : `Last check ${hhmm(last)} · checked every minute`}</p>
   <section class="grid">${cards.map((c) => card(c, now, days, slots)).join("")}</section>
 </main>
-<footer><div class="wrap mono"><span>Checked from Cloudflare Workers, outside the servers it watches.</span><a href="https://github.com/orrrrli/status">source on GitHub</a></div></footer>
+<footer><div class="wrap mono"><span>Checked from Cloudflare Workers, outside the servers it watches.</span><a href="https://github.com/orrrrli/uptime-monitor">source on GitHub</a></div></footer>
 </body>
 </html>`;
 }
