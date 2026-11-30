@@ -1,5 +1,5 @@
 import { settle, step } from "./alert.ts";
-import { render, type Card, type Day } from "./page.ts";
+import { render, type Card, type Check, type Day } from "./page.ts";
 
 // Real URLs live in the TARGETS secret, so this public repo never names client domains.
 // `display` is the only address the page shows; leave it out to keep a target anonymous.
@@ -13,6 +13,8 @@ interface Env {
 }
 
 const DAYS = 90;
+// One check per minute: the bars show the last hour.
+const RECENT_CHECKS = 60;
 const TIMEOUT_MS = 10_000;
 
 function isTarget(v: unknown): v is Target {
@@ -81,17 +83,20 @@ async function monitor(env: Env, t: Target, now: Date): Promise<void> {
       `INSERT INTO daily (target, day, total, ok) VALUES (?1, ?2, 1, ?3)
        ON CONFLICT(target, day) DO UPDATE SET total = total + 1, ok = ok + ?3`,
     ).bind(t.id, now.toISOString().slice(0, 10), r.ok ? 1 : 0),
+    env.DB.prepare("INSERT OR REPLACE INTO checks (target, ts, ok, latency) VALUES (?, ?, ?, ?)")
+      .bind(t.id, now.toISOString(), r.ok ? 1 : 0, r.latency),
   ]);
 }
 
 async function page(env: Env, now: Date): Promise<Response> {
   const targets = parseTargets(env.TARGETS);
   const since = new Date(now.getTime() - (DAYS - 1) * 86_400_000).toISOString().slice(0, 10);
-  const [states, daily] = await Promise.all([
+  const [states, daily, recent] = await Promise.all([
     env.DB.prepare("SELECT target, fails, last_latency, last_check FROM state").all<{
       target: string; fails: number; last_latency: number | null; last_check: string | null;
     }>(),
     env.DB.prepare("SELECT target, day, total, ok FROM daily WHERE day >= ?").bind(since).all<Day & { target: string }>(),
+    env.DB.prepare("SELECT target, ts, ok, latency FROM checks ORDER BY ts").all<Check & { target: string }>(),
   ]);
 
   const cards: Card[] = targets.map((t) => {
@@ -105,10 +110,11 @@ async function page(env: Env, now: Date): Promise<Response> {
       latency: s?.last_latency ?? null,
       lastCheck: s?.last_check ?? null,
       days: daily.results.filter((d) => d.target === t.id),
+      recent: recent.results.filter((c) => c.target === t.id),
     };
   });
 
-  return new Response(render(cards, now, DAYS), {
+  return new Response(render(cards, now, DAYS, RECENT_CHECKS), {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=30" },
   });
 }
@@ -117,7 +123,11 @@ export default {
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     const now = new Date();
     const results = await Promise.allSettled(parseTargets(env.TARGETS).map((t) => monitor(env, t, now)));
-    await env.DB.prepare("DELETE FROM daily WHERE day < date('now', ?)").bind(`-${DAYS} days`).run();
+    const recentCutoff = new Date(now.getTime() - RECENT_CHECKS * 60_000).toISOString();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM daily WHERE day < date('now', ?)").bind(`-${DAYS} days`),
+      env.DB.prepare("DELETE FROM checks WHERE ts <= ?").bind(recentCutoff),
+    ]);
     const failed = results.filter((r) => r.status === "rejected");
     if (failed.length > 0) throw new AggregateError(failed.map((r) => r.reason), "some targets were not recorded");
   },
