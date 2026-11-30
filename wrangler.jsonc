@@ -1,0 +1,12 @@
+// Secrets, set once by hand (never in this file): TARGETS, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID. See README.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "status",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "status", "database_id": "SET_AFTER_D1_CREATE" }
+  ],
+  "observability": { "enabled": true }
+}

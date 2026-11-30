@@ -1,0 +1,6 @@
+# wrangler's esbuild and workerd ship their binaries as platform packages; their install scripts are not needed.
+allowBuilds:
+  esbuild: false
+  workerd: false
+# Only install versions published at least two weeks ago.
+minimumReleaseAge: 20160
