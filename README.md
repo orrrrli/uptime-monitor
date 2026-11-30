@@ -1,6 +1,6 @@
 # status
 
-Uptime monitor and public status page for my production apps, on one Cloudflare Worker.
+Uptime monitor and public status page for my production apps, on one Cloudflare Worker. Live at https://status.orlando.codes.
 
 - A cron trigger checks every target once a minute (10 s timeout; health endpoints must return an exact body, so a SPA fallback answering 200 with HTML counts as down).
 - Two failed checks in a row send one Telegram "DOWN" message; the next healthy check sends one "RECOVERED". A single failure (a deploy swapping a container) stays silent. A failed Telegram call is retried on the next run.
