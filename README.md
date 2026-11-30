@@ -34,7 +34,6 @@ One Worker has two entry points:
 
 ```mermaid
 stateDiagram-v2
-  direction LR
   [*] --> Healthy
   Healthy --> OneFailure: check fails (no message)
   OneFailure --> Healthy: check passes (no message)
